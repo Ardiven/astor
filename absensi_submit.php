@@ -3,9 +3,12 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 // Include required files
-include_once '../../connect.php';
+if (file_exists(__DIR__ . '/connect.php')) {
+    include_once __DIR__ . '/connect.php';
+} else {
+    include_once __DIR__ . '/../../connect.php';
+}
 include 'functions.php';
-include_once __DIR__ . '/upload/drive.php';
 
 // Start session if not started
 if (!isset($_SESSION)) {
@@ -146,6 +149,8 @@ if (mysqli_num_rows($existingQuery) > 0) {
 }
 
 try {
+    include_once __DIR__ . '/upload/drive.php';
+
     // Generate filenames
     $newFilenameStart = $_SESSION['nama_kelompok'] . "_Materi_" . $sesi . "_START_" . $nrp . "_" . $today;
     $newFilenameFinish = $_SESSION['nama_kelompok'] . "_Materi_" . $sesi . "_FINISH_" . $nrp . "_" . $today;
@@ -275,10 +280,11 @@ try {
         throw new Exception("Error menyimpan data absensi: " . mysqli_error($con));
     }
 
-} catch (Exception $e) {
+} catch (\Throwable $e) {
     if (isset($con)) {
         mysqli_rollback($con);
     }
+    error_log('[absensi_submit] ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
     echo "Terjadi kesalahan: " . $e->getMessage();
 } finally {
     if (isset($con)) {

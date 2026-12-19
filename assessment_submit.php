@@ -1,5 +1,9 @@
 <?php
-require "../../connect.php";
+if (file_exists(__DIR__ . '/connect.php')) {
+    require __DIR__ . '/connect.php';
+} else {
+    require __DIR__ . '/../../connect.php';
+}
 
 // CEK KELOMPOK WGG
 if(!isset($_SESSION['id_kelompok'])){

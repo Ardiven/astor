@@ -59,6 +59,16 @@ register_shutdown_function(function () use ($aksi, $langkah) {
     if (trim($mentah) !== '' && $out !== trim(strip_tags($mentah))) {
         error_log('[submit_form] output mentah: ' . substr(trim($mentah), 0, 1000));
     }
+    if ($out === '') {
+        $lastErr = error_get_last();
+        if ($lastErr && in_array($lastErr['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
+            error_log('[submit_form] fatal: ' . $lastErr['message'] . ' in ' . $lastErr['file'] . ':' . $lastErr['line']);
+            $cleanMsg = trim(preg_replace('/\s+in \S+ on line \d+.*/s', '', $lastErr['message']));
+            if ($cleanMsg !== '') {
+                $out = 'Terjadi kesalahan sistem: ' . $cleanMsg;
+            }
+        }
+    }
     if (mb_strlen($out) > 300) {
         $out = mb_substr($out, 0, 300) . '...';
     }
@@ -90,4 +100,9 @@ register_shutdown_function(function () use ($aksi, $langkah) {
     keluar(false, $pesan);
 });
 
-include __DIR__ . '/' . ($langkah === 'presensi' ? 'absensi_submit.php' : 'assessment_submit.php');
+try {
+    include __DIR__ . '/' . ($langkah === 'presensi' ? 'absensi_submit.php' : 'assessment_submit.php');
+} catch (\Throwable $e) {
+    error_log('[submit_form] uncaught: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    echo 'Terjadi kesalahan: ' . $e->getMessage();
+}
